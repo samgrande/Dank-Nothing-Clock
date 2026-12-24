@@ -31,14 +31,15 @@ PluginSettings {
     SelectionSetting {
         settingKey: "themeMode"
         label: "Theme"
-        description: "Switches background, text, and card colors between dark and light."
+        description: "Dark/light Nothing look, or follow the DMS shell palette."
 
         options: [
             { label: "Dark", value: "dark" },
-            { label: "Light", value: "light" }
+            { label: "Light", value: "light" },
+            { label: "Follow DMS", value: "dms" }
         ]
 
-        defaultValue: "dark"
+        defaultValue: "dms"
     }
 
     // Only affects Digital and Split — it swaps the AM/PM box in the
@@ -64,7 +65,7 @@ PluginSettings {
             { label: "12-hour", value: "12" }
         ]
 
-        defaultValue: "24"
+        defaultValue: "12"
     }
 
     // Same pluginData-visibility assumption as above.
@@ -79,7 +80,7 @@ PluginSettings {
             { label: "Custom", value: "custom" }
         ]
 
-        defaultValue: "custom"
+        defaultValue: "primary"
     }
 
     // ASSUMPTION: a ColorSetting component exists in qs.Modules.Plugins

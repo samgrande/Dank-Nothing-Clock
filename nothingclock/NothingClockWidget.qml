@@ -23,7 +23,7 @@ DesktopPluginComponent {
 
     // Only wired into Digital and Split's hour digits + AM/PM box.
     // Digital (Cards) always shows 12-hour regardless of this.
-    property bool is12Hour: (pluginData.timeFormat ?? "24") === "12"
+    property bool is12Hour: (pluginData.timeFormat ?? "12") === "12"
 
     // Slider stores 0-100; only the outer card background uses this.
     // The analog clock face's own background is intentionally excluded
@@ -32,32 +32,33 @@ DesktopPluginComponent {
 
     readonly property int contentMargin: 20
 
-    // Light/dark toggle. "dark" (default) keeps the original look;
-    // "light" flips background/text/surface colors for a light card.
-    property string themeMode: pluginData.themeMode ?? "dark"
+    // Theme mode. "dms" (default) follows the shell palette and updates
+    // live on wallpaper/matugen changes. "dark"/"light" keep the Nothing
+    // look using the shell's contrast tokens — pure black and pure white,
+    // no raw hex colors.
+    property string themeMode: pluginData.themeMode ?? "dms"
     readonly property bool isLight: themeMode === "light"
+    readonly property bool followDms: themeMode === "dms"
 
-    // NOTE: swap these for Theme.* tokens once you confirm the exact
-    // property names in your Theme.qml (e.g. Theme.surfaceContainer,
-    // Theme.onSurface). Kept as local constants for now so the widget
-    // is self-contained and easy to preview.
-    readonly property color colorBg: root.isLight ? "#FFFFFF" : "#000000"
-    readonly property color colorBorder: root.isLight ? "#E0E0E0" : "#1A1A1A"
-    readonly property color colorPrimary: root.isLight ? "#000000" : "#FFFFFF"
-    readonly property color colorSecondary: root.isLight ? "#6B6B6B" : "#808080"
+    readonly property color colorBg: followDms ? Theme.surface
+        : root.isLight ? Theme.contrastLight : Theme.contrastDark
+    readonly property color colorPrimary: followDms ? Theme.surfaceText
+        : root.isLight ? Theme.contrastDark : Theme.contrastLight
+    readonly property color colorBorder: followDms ? Theme.outlineVariant
+        : Theme.blend(root.colorBg, root.colorPrimary, root.isLight ? 0.12 : 0.1)
+    readonly property color colorSecondary: followDms ? Theme.surfaceVariantText
+        : Theme.blend(root.colorBg, root.colorPrimary, root.isLight ? 0.58 : 0.5)
     // Used for the elevated "card" surfaces: StatCard fill, Orbit's
-    // center disc, Analog Classic's watch face — was hardcoded #141414
-    // / #181818 in several places before.
-    readonly property color colorSurface: root.isLight ? "#F0F0F0" : "#141414"
-    // Orbit's faint ring guides — was hardcoded translucent white,
-    // invisible against a light background. Derive from primary instead.
-    readonly property color colorRingGuide: Qt.rgba(root.colorPrimary.r, root.colorPrimary.g, root.colorPrimary.b, 0.12)
+    // center disc, Analog Classic's watch face.
+    readonly property color colorSurface: followDms ? Theme.surfaceContainer
+        : Theme.blend(root.colorBg, root.colorPrimary, root.isLight ? 0.06 : 0.08)
+    // Orbit's faint ring guides — derive from primary so they stay
+    // visible on any background, DMS included.
+    readonly property color colorRingGuide: Theme.withAlpha(root.colorPrimary, 0.12)
 
     // Accent color source: "primary"/"secondary" pull from the DMS
-    // theme, "custom" uses the hex picked below. NOTE: Theme.primary /
-    // Theme.secondary are a guess at the token names — verify these
-    // against your actual Theme.qml and swap if they don't match.
-    property string accentColorSource: pluginData.accentColorSource ?? "custom"
+    // theme, "custom" uses the hex picked below.
+    property string accentColorSource: pluginData.accentColorSource ?? "primary"
     property color customAccentColor: pluginData.accentCustomColor ?? "#FF1E4C"
     readonly property color colorAccent:
         accentColorSource === "primary" ? Theme.primary :
@@ -226,7 +227,7 @@ DesktopPluginComponent {
                 font.pixelSize: 11
                 font.bold: true
                 font.letterSpacing: 1
-                color: "#FFFFFF"
+                color: Theme.isLightColor(root.colorAccent) ? Theme.contrastDark : Theme.contrastLight
             }
         }
 
@@ -257,12 +258,11 @@ DesktopPluginComponent {
         }
     }
 
+    // Outer card. No outline — the widget relies on its fill/surface only.
     Rectangle {
         anchors.fill: parent
         radius: Theme.cornerRadius * 2
         color: Qt.rgba(root.colorBg.r, root.colorBg.g, root.colorBg.b, root.backgroundOpacity)
-        border.width: 1
-        border.color: Qt.rgba(root.colorBorder.r, root.colorBorder.g, root.colorBorder.b, root.backgroundOpacity)
     }
 
     Loader {
